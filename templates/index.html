@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkedIn Bio Generator — Craft Standout About Sections & Headlines</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">in</span>
+        <div>
+          <h1 class="brand-title">LinkedIn Bio Generator</h1>
+          <p class="brand-subtitle">Craft clear, recruiter-ready About sections &amp; headlines in seconds</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="engineBadge" class="engine-badge" title="Active generation engine">
+          <span class="status-dot"></span>
+          <span id="engineLabel">Checking engine…</span>
+        </span>
+        <button type="button" id="savedDrawerBtn" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="savedPanel">
+          Saved <span id="savedCount" class="pill-count">0</span>
+        </button>
+        <button type="button" id="themeToggle" class="btn btn-ghost btn-icon" aria-label="Toggle dark mode" title="Toggle theme">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Left Column: Input Form -->
+    <section class="panel form-panel" aria-labelledby="formHeading">
+      <div class="panel-header">
+        <div>
+          <h2 id="formHeading" class="panel-title">Your Profile Details</h2>
+          <p class="panel-desc">Fill in your details or pick a sample profile to test instantly.</p>
+        </div>
+        <button type="button" id="resetFormBtn" class="btn btn-ghost btn-sm">Clear</button>
+      </div>
+
+      <div class="preset-bar" aria-label="Sample profiles">
+        <span class="preset-label">Quick fill:</span>
+        <div id="presetButtons" class="preset-list"></div>
+      </div>
+
+      <form id="bioForm" novalidate>
+        <div id="formErrorBanner" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="nameInput">Full Name <span class="optional">(optional)</span></label>
+            <input type="text" id="nameInput" name="name" maxlength="80" placeholder="e.g., Priya Nair" autocomplete="name" />
+          </div>
+
+          <div class="field">
+            <label for="stageSelect">Career Stage</label>
+            <select id="stageSelect" name="stage">
+              {% for key, label in stages.items() %}
+              <option value="{{ key }}" {% if key == 'mid' %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="roleInput">Current / Target Role <span class="required">*</span></label>
+            <input type="text" id="roleInput" name="role" maxlength="100" required placeholder="e.g., Full-Stack Software Engineer" />
+            <p class="field-error" id="err-role" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="industryInput">Industry / Domain <span class="required">*</span></label>
+            <input type="text" id="industryInput" name="industry" maxlength="80" required placeholder="e.g., FinTech, SaaS, Healthcare" />
+            <p class="field-error" id="err-industry" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="skillEntry">Core Skills <span class="optional">(press Enter or comma to add, up to 12)</span></label>
+          <div class="chip-input-wrap" id="skillsWrap">
+            <div id="skillsChips" class="chip-list"></div>
+            <input type="text" id="skillEntry" placeholder="Type a skill, e.g. React, SQL, Product Strategy…" autocomplete="off" />
+          </div>
+          <p class="field-hint">Tip: Include skills recruiters search for in your target role.</p>
+        </div>
+
+        <div class="field">
+          <label for="achievementsInput">Top Achievements &amp; Metrics <span class="optional">(one per line)</span></label>
+          <textarea id="achievementsInput" name="achievements" rows="3" placeholder="e.g., Cut API latency by 45% across endpoints serving 1M+ users&#10;Launched onboarding redesign that lifted activation by 18%"></textarea>
+          <p class="field-hint">Quantified wins dramatically increase your bio quality score.</p>
+        </div>
+
+        <div class="field">
+          <label for="passionInput">What drives you? / Differentiator <span class="optional">(optional)</span></label>
+          <input type="text" id="passionInput" name="passion" maxlength="220" placeholder="e.g., Turning complex workflows into simple, human-friendly tools" />
+        </div>
+
+        <div class="divider"><span>Voice &amp; Structure</span></div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="toneSelect">Tone</label>
+            <select id="toneSelect" name="tone">
+              {% for key, label in tones.items() %}
+              <option value="{{ key }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="formatSelect">Format</label>
+            <select id="formatSelect" name="format">
+              {% for key, label in formats.items() %}
+              <option value="{{ key }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="lengthSelect">Length</label>
+            <select id="lengthSelect" name="length">
+              {% for key, meta in lengths.items() %}
+              <option value="{{ key }}" {% if key == 'medium' %}selected{% endif %}>{{ meta.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="audienceSelect">Target Audience</label>
+            <select id="audienceSelect" name="audience">
+              {% for key, label in audiences.items() %}
+              <option value="{{ key }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Perspective</label>
+            <div class="segmented" role="radiogroup" aria-label="Perspective">
+              <label class="seg-option">
+                <input type="radio" name="perspective" value="first" checked />
+                <span>First-person ("I")</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="perspective" value="third" />
+                <span>Third-person</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Emoji Style</label>
+            <div class="segmented" role="radiogroup" aria-label="Emoji level">
+              <label class="seg-option">
+                <input type="radio" name="emoji_level" value="none" />
+                <span>None</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="emoji_level" value="subtle" checked />
+                <span>Subtle</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="emoji_level" value="expressive" />
+                <span>More</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="ctaSelect">Call-to-Action</label>
+            <select id="ctaSelect" name="cta_type">
+              {% for key, label in ctas.items() %}
+              <option value="{{ key }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="keywordsInput">Extra SEO Keywords <span class="optional">(comma-separated)</span></label>
+            <input type="text" id="keywordsInput" name="keywords" placeholder="e.g., B2B SaaS, Agile, Cloud" />
+          </div>
+        </div>
+
+        <div class="field hidden" id="customCtaField">
+          <label for="customCtaInput">Custom Call-to-Action <span class="required">*</span></label>
+          <input type="text" id="customCtaInput" name="custom_cta" maxlength="220" placeholder="e.g., Book a 15-min chat via my portfolio link or DM me here!" />
+          <p class="field-error" id="err-custom_cta" role="alert"></p>
+        </div>
+
+        <button type="submit" id="generateBtn" class="btn btn-primary btn-block">
+          <span class="btn-spinner hidden" aria-hidden="true"></span>
+          <span id="generateBtnLabel">Generate LinkedIn Bios</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Right Column: Results & Preview -->
+    <section class="panel results-panel" aria-labelledby="resultsHeading">
+      <div class="panel-header">
+        <div>
+          <h2 id="resultsHeading" class="panel-title">Generated Variations</h2>
+          <p id="resultsSubtitle" class="panel-desc">3 tailored bios + 3 matching headlines within LinkedIn limits.</p>
+        </div>
+        <div class="view-toggle" role="tablist" aria-label="Result view mode">
+          <button type="button" class="tab-pill active" id="viewEditorBtn" role="tab" aria-selected="true">Editor</button>
+          <button type="button" class="tab-pill" id="viewPreviewBtn" role="tab" aria-selected="false">LinkedIn Preview</button>
+        </div>
+      </div>
+
+      <div id="fallbackNote" class="alert alert-info hidden" role="status"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">✨</div>
+        <h3>Ready to upgrade your LinkedIn profile?</h3>
+        <p>Enter your role, industry, and a few highlights on the left—or click any quick-fill preset to generate 3 standout bios and matching headlines.</p>
+        <button type="button" id="tryExampleBtn" class="btn btn-secondary">Load Software Engineer Example</button>
+      </div>
+
+      <!-- Results Container -->
+      <div id="resultsContent" class="hidden">
+        <!-- Variant Tabs -->
+        <div id="variantTabs" class="variant-tabs" role="tablist" aria-label="Bio variations"></div>
+
+        <!-- Bio Editor View -->
+        <div id="editorView">
+          <div class="editor-toolbar">
+            <div class="score-summary">
+              <span class="score-badge" id="scoreBadge">--</span>
+              <div>
+                <div class="score-label" id="scoreGrade">Quality Score</div>
+                <div class="char-stats" id="charStats">0 / {{ bio_max }} chars · 0 words · ~0s read</div>
+              </div>
+            </div>
+            <div class="editor-actions">
+              <button type="button" id="restoreBtn" class="btn btn-ghost btn-sm hidden" title="Restore generated draft">Restore</button>
+              <button type="button" id="saveBioBtn" class="btn btn-ghost btn-sm">☆ Save</button>
+              <button type="button" id="downloadBtn" class="btn btn-ghost btn-sm">↓ Export</button>
+              <button type="button" id="copyBioBtn" class="btn btn-secondary btn-sm">Copy Bio</button>
+            </div>
+          </div>
+
+          <div class="char-progress-track" aria-hidden="true">
+            <div id="charProgressFill" class="char-progress-fill"></div>
+          </div>
+
+          <label for="bioEditor" class="sr-only">Editable LinkedIn bio text</label>
+          <textarea id="bioEditor" class="bio-editor" rows="11" aria-describedby="charStats"></textarea>
+
+          <div id="scoreTips" class="tips-box hidden">
+            <strong>Quick polish tips</strong>
+            <ul id="scoreTipsList"></ul>
+          </div>
+        </div>
+
+        <!-- LinkedIn Mockup Preview -->
+        <div id="previewView" class="hidden">
+          <div class="li-card">
+            <div class="li-banner"></div>
+            <div class="li-profile-body">
+              <div class="li-avatar" id="liAvatar">PN</div>
+              <div class="li-name-row">
+                <h3 id="liName">Your Name</h3>
+                <span class="li-pronoun">· 1st</span>
+              </div>
+              <p id="liHeadline" class="li-headline">Your LinkedIn Headline</p>
+              <p id="liMeta" class="li-meta">Industry · Open to opportunities</p>
+              <div class="li-buttons">
+                <span class="li-btn-primary">Connect</span>
+                <span class="li-btn-outline">Message</span>
+              </div>
+            </div>
+            <div class="li-about-section">
+              <div class="li-about-header">
+                <h4>About</h4>
+                <button type="button" id="toggleFoldBtn" class="btn btn-ghost btn-sm">Expand full bio</button>
+              </div>
+              <div id="liAboutText" class="li-about-text"></div>
+              <p class="li-fold-hint">Simulated LinkedIn desktop fold (~260 chars shown before "…see more").</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Matching Headlines -->
+        <div class="headlines-section">
+          <div class="section-subhead">
+            <h3>Matching LinkedIn Headlines</h3>
+            <span class="limit-pill">Max {{ headline_max }} chars</span>
+          </div>
+          <div id="headlinesList" class="headlines-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Saved Favorites Drawer -->
+  <aside id="savedPanel" class="saved-drawer hidden" aria-label="Saved bios">
+    <div class="saved-drawer-header">
+      <h3>Saved Bios &amp; History</h3>
+      <button type="button" id="closeSavedBtn" class="btn btn-ghost btn-sm" aria-label="Close saved panel">✕</button>
+    </div>
+    <div id="savedList" class="saved-list"></div>
+  </aside>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <footer class="footer container">
+    <p>LinkedIn Bio Generator · Built for clean personal branding · Data stays locally in your browser unless an external AI key is configured.</p>
+  </footer>
+
+  <script>
+    window.APP_LIMITS = {
+      bioMax: {{ bio_max }},
+      headlineMax: {{ headline_max }}
+    };
+  </script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
